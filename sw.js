@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dapur-bunda-cache-v9';
+const CACHE_NAME = 'dapur-bunda-cache-v10';
 const ASSETS = [
   './',
   './index.html',
@@ -30,7 +30,6 @@ self.addEventListener('fetch', event => {
     event.respondWith(fetch(event.request));
     return;
   }
-  // Network-first agar update index.html langsung tampil tanpa tertahan cache lama
   event.respondWith(
     fetch(event.request)
       .then(response => {
