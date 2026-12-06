@@ -611,6 +611,19 @@
       cursor: not-allowed;
     }
 
+    .kasir-btns-3 {
+      display: grid;
+      grid-template-columns: 1.25fr 1.25fr 0.8fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .btn-hapus {
+      background: #FEF2F2;
+      color: #B91C1C;
+      border: 1.5px solid #FECACA;
+    }
+
     .toast-banner {
       position: fixed;
       top: 74px;
@@ -773,6 +786,7 @@
       </div>
 
       <div class="menu-items-stack" id="daftarMenuDapurBunda">
+        <!-- Fallback statis agar menu tetap terlihat walau JS tertunda -->
         <div class="dish-card" data-fallback-menu="1">
           <div class="dish-head">
             <div>
@@ -852,7 +866,8 @@
     <div class="modal-actions-3">
       <button type="button" class="btn-k btn-cetak" onclick="cetakStrukSekarang()">Cetak / Print</button>
       <button type="button" class="btn-k btn-wa-struk" onclick="bagikanAtauSalinStruk()">Kirim / Salin Struk</button>
-      <button type="button" class="btn-k btn-tutup-struk" onclick="tutupStruk()">Tutup</button>
+      <button type="button" class="btn-k btn-hapus" onclick="hapusStrukAktif()">Hapus Struk</button>
+      <button type="button" class="btn-k btn-tutup-struk" style="grid-column: span 1;" onclick="tutupStruk()">Tutup</button>
     </div>
   </div>
 </div>
@@ -869,7 +884,7 @@
 
   const FIREBASE_DB_URL = 'https://dapur-bunda-kakoce-default-rtdb.asia-southeast1.firebasedatabase.app';
   const FIREBASE_ORDERS_ENDPOINT = `${FIREBASE_DB_URL}/dapur_bunda_orders.json`;
-  const ORDERS_LOCAL_KEY = 'dapur_bunda_orders_v10_cache';
+  const ORDERS_LOCAL_KEY = 'dapur_bunda_orders_v11_cache';
 
   let orders = [];
   let cartState = {};
@@ -1293,11 +1308,12 @@
           <span>${rupiah(o.total)}</span>
         </div>
 
-        <div class="kasir-btns">
+        <div class="kasir-btns-3">
           <button type="button" class="btn-k btn-cetak" onclick="bukaStruk('${o.id}')">Cetak Struk</button>
           <button type="button" class="btn-k btn-selesai" ${o.done ? 'disabled' : ''} onclick="selesaikanOrder('${o.id}')">
             ${o.done ? 'Selesai' : 'Tandai Selesai'}
           </button>
+          <button type="button" class="btn-k btn-hapus" onclick="hapusPesananKasir('${o.id}')">Hapus</button>
         </div>
       </div>
     `).join('');
@@ -1310,6 +1326,44 @@
     renderKasir();
     await updateOrderDoneInFirebase(orderId, true);
     showToast(`Pesanan #${orderId} ditandai Selesai`);
+  }
+
+  async function deleteOrderFromFirebase(orderId) {
+    saveOrdersToCache();
+    try {
+      const res = await fetch(`${FIREBASE_DB_URL}/dapur_bunda_orders/${encodeURIComponent(orderId)}.json`, {
+        method: 'DELETE'
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      setSyncStatus(true, 'Firebase Aktif');
+      await pullOrdersFromFirebase(true);
+      return true;
+    } catch (_) {
+      setSyncStatus(false, 'Lokal / Cek Sinyal');
+      showToast('Dihapus lokal, cek koneksi untuk sinkron Firebase');
+      return false;
+    }
+  }
+
+  async function hapusPesananKasir(orderId) {
+    const found = orders.find(o => o.id === orderId);
+    if (!found) return;
+    const yakin = confirm(`Hapus struk/pesanan #${orderId} milik ${found.customer} (Meja ${found.table})?`);
+    if (!yakin) return;
+
+    orders = orders.filter(o => o.id !== orderId);
+    if (activeStrukOrder && activeStrukOrder.id === orderId) {
+      activeStrukOrder = null;
+      tutupStruk();
+    }
+    renderKasir();
+    await deleteOrderFromFirebase(orderId);
+    showToast(`Struk #${orderId} dihapus`);
+  }
+
+  async function hapusStrukAktif() {
+    if (!activeStrukOrder) return;
+    await hapusPesananKasir(activeStrukOrder.id);
   }
 
   function formatStrukTeks(o) {
@@ -1330,7 +1384,8 @@
       '------------------------',
       `*TOTAL: ${rupiah(o.total)}*`,
       'Terima kasih sudah mampir di Dapur Bunda!'
-    ].join('\n');
+    ].join('
+');
   }
 
   function cetakStrukSekarang() {
