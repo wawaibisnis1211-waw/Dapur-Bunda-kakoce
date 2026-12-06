@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dapur-bunda-cache-v2';
+const CACHE_NAME = 'dapur-bunda-cache-v3';
 const ASSETS = [
   './',
   './index.html',
