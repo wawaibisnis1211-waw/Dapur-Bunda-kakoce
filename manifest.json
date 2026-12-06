@@ -2,12 +2,12 @@
   "name": "Dapur Bunda",
   "short_name": "Dapur Bunda",
   "description": "Aplikasi pemesanan meja, kasir, cetak struk, dan rekap pendapatan Dapur Bunda.",
-  "start_url": "index.html",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#FFF8F2",
-  "theme_color": "#FF5A1F",
+  "theme_color": "#E63E00",
   "icons": [
     {
       "src": "icons/icon-192.png",
