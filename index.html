@@ -262,6 +262,75 @@
       background: #FFFFFF;
     }
 
+    .menu-manager-box {
+      background: #FFF9F3;
+      border: 1.5px dashed #E8C7A8;
+      border-radius: 15px;
+      padding: 12px;
+      margin-top: 10px;
+    }
+
+    .menu-manager-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .menu-manager-title {
+      font-size: 0.84rem;
+      font-weight: 900;
+      color: var(--text);
+    }
+
+    .btn-toggle-form {
+      border: 1.5px solid var(--primary);
+      background: #FFFFFF;
+      color: var(--primary-dark);
+      font-size: 0.76rem;
+      font-weight: 800;
+      padding: 6px 11px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    .add-menu-form {
+      display: none;
+      background: #FFFFFF;
+      border: 1.5px solid var(--border);
+      border-radius: 13px;
+      padding: 12px;
+      margin-top: 8px;
+    }
+
+    .add-menu-form.open {
+      display: block;
+    }
+
+    .add-menu-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .add-menu-full {
+      grid-column: 1 / -1;
+    }
+
+    .btn-simpan-menu {
+      width: 100%;
+      background: linear-gradient(135deg, #FF6B2B, #E63E00);
+      color: #FFFFFF;
+      border: none;
+      padding: 10px 14px;
+      border-radius: 11px;
+      font-weight: 800;
+      font-size: 0.84rem;
+      cursor: pointer;
+    }
+
     .menu-items-stack {
       display: flex;
       flex-direction: column;
@@ -284,6 +353,12 @@
       justify-content: space-between;
       align-items: flex-start;
       gap: 10px;
+    }
+
+    .dish-head-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
 
     .dish-cat {
@@ -314,6 +389,17 @@
       font-weight: 900;
       color: var(--primary-dark);
       white-space: nowrap;
+    }
+
+    .btn-hapus-menu {
+      background: #FEF2F2;
+      color: #B91C1C;
+      border: 1px solid #FECACA;
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      cursor: pointer;
     }
 
     .serve-row {
@@ -579,9 +665,9 @@
       color: #9D174D;
     }
 
-    .kasir-btns {
+    .kasir-btns-3 {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: 1.25fr 1.25fr 0.8fr;
       gap: 8px;
       margin-top: 10px;
     }
@@ -609,13 +695,6 @@
       background: #E5E7EB;
       color: #6B7280;
       cursor: not-allowed;
-    }
-
-    .kasir-btns-3 {
-      display: grid;
-      grid-template-columns: 1.25fr 1.25fr 0.8fr;
-      gap: 8px;
-      margin-top: 10px;
     }
 
     .btn-hapus {
@@ -705,7 +784,6 @@
     }
 
     .btn-tutup-struk {
-      grid-column: span 2;
       background: #F3E8DF;
       color: var(--text);
     }
@@ -785,21 +863,35 @@
         <span class="chip-fresh">Segar Tiap Hari</span>
       </div>
 
-      <div class="menu-items-stack" id="daftarMenuDapurBunda">
-        <!-- Fallback statis agar menu tetap terlihat walau JS tertunda -->
-        <div class="dish-card" data-fallback-menu="1">
-          <div class="dish-head">
-            <div>
-              <span class="dish-cat">Makanan</span>
-              <div class="dish-name">Nasi Ayam Bakar Bunda</div>
-            </div>
-            <div class="dish-price">Rp 25.000</div>
-          </div>
-          <div class="dish-footer-row">
-            <div class="split-info">Memuat kontrol menu...</div>
-          </div>
+      <div class="menu-manager-box">
+        <div class="menu-manager-header">
+          <span class="menu-manager-title">Kelola Daftar Menu</span>
+          <button type="button" class="btn-toggle-form" id="btnToggleFormMenu" onclick="toggleFormTambahMenu()">+ Tambah Menu</button>
         </div>
+
+        <form class="add-menu-form" id="formTambahMenu" onsubmit="tambahMenuBaru(event)">
+          <div class="add-menu-grid">
+            <div class="field-block add-menu-full">
+              <label for="inputNamaMenuBaru">Nama Menu</label>
+              <input type="text" id="inputNamaMenuBaru" class="input-control" placeholder="Contoh: Nasi Goreng Kampung" required />
+            </div>
+            <div class="field-block">
+              <label for="inputKategoriMenuBaru">Kategori</label>
+              <select id="inputKategoriMenuBaru" class="input-control">
+                <option value="Makanan">Makanan</option>
+                <option value="Minuman">Minuman</option>
+              </select>
+            </div>
+            <div class="field-block">
+              <label for="inputHargaMenuBaru">Harga (Rp)</label>
+              <input type="number" id="inputHargaMenuBaru" class="input-control" placeholder="15000" min="500" step="500" required />
+            </div>
+          </div>
+          <button type="submit" class="btn-simpan-menu">Simpan ke Daftar Menu</button>
+        </form>
       </div>
+
+      <div class="menu-items-stack" id="daftarMenuDapurBunda"></div>
     </div>
 
     <div class="panel-card">
@@ -867,13 +959,13 @@
       <button type="button" class="btn-k btn-cetak" onclick="cetakStrukSekarang()">Cetak / Print</button>
       <button type="button" class="btn-k btn-wa-struk" onclick="bagikanAtauSalinStruk()">Kirim / Salin Struk</button>
       <button type="button" class="btn-k btn-hapus" onclick="hapusStrukAktif()">Hapus Struk</button>
-      <button type="button" class="btn-k btn-tutup-struk" style="grid-column: span 1;" onclick="tutupStruk()">Tutup</button>
+      <button type="button" class="btn-k btn-tutup-struk" onclick="tutupStruk()">Tutup</button>
     </div>
   </div>
 </div>
 
 <script>
-  const MENU_ITEMS = [
+  const DEFAULT_MENU_ITEMS = [
     { id: 'm-1', name: 'Nasi Ayam Bakar Bunda', price: 25000, category: 'Makanan' },
     { id: 'm-2', name: 'Ayam Geprek Sambal Bawang', price: 19000, category: 'Makanan' },
     { id: 'm-3', name: 'Mie Goreng Rumahan', price: 18000, category: 'Makanan' },
@@ -884,8 +976,11 @@
 
   const FIREBASE_DB_URL = 'https://dapur-bunda-kakoce-default-rtdb.asia-southeast1.firebasedatabase.app';
   const FIREBASE_ORDERS_ENDPOINT = `${FIREBASE_DB_URL}/dapur_bunda_orders.json`;
-  const ORDERS_LOCAL_KEY = 'dapur_bunda_orders_v11_cache';
+  const FIREBASE_MENU_ENDPOINT = `${FIREBASE_DB_URL}/dapur_bunda_menu.json`;
+  const ORDERS_LOCAL_KEY = 'dapur_bunda_orders_v13_cache';
+  const MENU_LOCAL_KEY = 'dapur_bunda_menu_v13_cache';
 
+  let menuItems = DEFAULT_MENU_ITEMS.map(x => ({ ...x }));
   let orders = [];
   let cartState = {};
   let isSyncing = false;
@@ -910,6 +1005,147 @@
     el.classList.add('show');
     clearTimeout(window._tTimer);
     window._tTimer = setTimeout(() => el.classList.remove('show'), 2400);
+  }
+
+  function loadMenuFromCache() {
+    try {
+      const raw = localStorage.getItem(MENU_LOCAL_KEY);
+      if (raw !== null) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          menuItems = parsed;
+        }
+      }
+    } catch (_) {}
+  }
+
+  function saveMenuToCache() {
+    try {
+      localStorage.setItem(MENU_LOCAL_KEY, JSON.stringify(menuItems));
+    } catch (_) {}
+  }
+
+  async function pullMenuFromFirebase() {
+    try {
+      const res = await fetch(`${FIREBASE_MENU_ENDPOINT}?t=${Date.now()}`, {
+        method: 'GET',
+        cache: 'no-store'
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      if (data === null) {
+        if (localStorage.getItem(MENU_LOCAL_KEY) === null) {
+          menuItems = DEFAULT_MENU_ITEMS.map(x => ({ ...x }));
+          saveMenuToCache();
+          await pushAllMenuToFirebase(menuItems);
+        }
+      } else {
+        const arr = Array.isArray(data)
+          ? data.filter(x => x && x.id && x.name)
+          : Object.values(data).filter(x => x && typeof x === 'object' && x.id && x.name);
+        menuItems = arr;
+        saveMenuToCache();
+      }
+      renderMenuList();
+      renderRingkasan();
+    } catch (_) {}
+  }
+
+  async function pushAllMenuToFirebase(list) {
+    try {
+      const obj = {};
+      for (const item of list) {
+        obj[item.id] = item;
+      }
+      await fetch(FIREBASE_MENU_ENDPOINT, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(Object.keys(obj).length ? obj : { __empty: true })
+      });
+    } catch (_) {}
+  }
+
+  async function pushSingleMenuToFirebase(item) {
+    try {
+      await fetch(`${FIREBASE_DB_URL}/dapur_bunda_menu/${encodeURIComponent(item.id)}.json`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(item)
+      });
+    } catch (_) {}
+  }
+
+  async function deleteSingleMenuFromFirebase(menuId) {
+    try {
+      await fetch(`${FIREBASE_DB_URL}/dapur_bunda_menu/${encodeURIComponent(menuId)}.json`, {
+        method: 'DELETE'
+      });
+    } catch (_) {}
+  }
+
+  function toggleFormTambahMenu() {
+    const form = document.getElementById('formTambahMenu');
+    const btn = document.getElementById('btnToggleFormMenu');
+    if (!form || !btn) return;
+    const isOpen = form.classList.toggle('open');
+    btn.textContent = isOpen ? 'Tutup Form' : '+ Tambah Menu';
+    if (isOpen) {
+      const namaInp = document.getElementById('inputNamaMenuBaru');
+      if (namaInp) namaInp.focus();
+    }
+  }
+
+  async function tambahMenuBaru(event) {
+    event.preventDefault();
+    const namaEl = document.getElementById('inputNamaMenuBaru');
+    const katEl = document.getElementById('inputKategoriMenuBaru');
+    const hargaEl = document.getElementById('inputHargaMenuBaru');
+
+    const nama = (namaEl.value || '').trim();
+    const kategori = katEl.value === 'Minuman' ? 'Minuman' : 'Makanan';
+    const harga = Number(hargaEl.value || 0);
+
+    if (!nama) {
+      showToast('Nama menu wajib diisi');
+      return;
+    }
+    if (!harga || harga < 500) {
+      showToast('Harga menu minimal Rp 500');
+      return;
+    }
+
+    const newItem = {
+      id: `m-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`,
+      name: nama,
+      price: Math.round(harga),
+      category: kategori
+    };
+
+    menuItems.push(newItem);
+    saveMenuToCache();
+    renderMenuList();
+    renderRingkasan();
+
+    namaEl.value = '';
+    hargaEl.value = '';
+    toggleFormTambahMenu();
+    showToast(`Menu "${nama}" ditambahkan`);
+    await pushSingleMenuToFirebase(newItem);
+  }
+
+  async function hapusMenuItem(menuId) {
+    const target = menuItems.find(m => m.id === menuId);
+    if (!target) return;
+    const yakin = confirm(`Hapus menu "${target.name}" dari daftar menu?`);
+    if (!yakin) return;
+
+    menuItems = menuItems.filter(m => m.id !== menuId);
+    delete cartState[menuId];
+    saveMenuToCache();
+    renderMenuList();
+    renderRingkasan();
+    showToast(`Menu "${target.name}" dihapus`);
+    await deleteSingleMenuFromFirebase(menuId);
   }
 
   function loadOrdersFromCache() {
@@ -1001,6 +1237,23 @@
     }
   }
 
+  async function deleteOrderFromFirebase(orderId) {
+    saveOrdersToCache();
+    try {
+      const res = await fetch(`${FIREBASE_DB_URL}/dapur_bunda_orders/${encodeURIComponent(orderId)}.json`, {
+        method: 'DELETE'
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      setSyncStatus(true, 'Firebase Aktif');
+      await pullOrdersFromFirebase(true);
+      return true;
+    } catch (_) {
+      setSyncStatus(false, 'Lokal / Cek Sinyal');
+      showToast('Dihapus lokal, cek koneksi untuk sinkron Firebase');
+      return false;
+    }
+  }
+
   function updateKasirBadgeOnly() {
     const badge = document.getElementById('kasirPendingBadge');
     if (!badge) return;
@@ -1050,7 +1303,7 @@
 
   function getSelectedLines() {
     const lines = [];
-    for (const item of MENU_ITEMS) {
+    for (const item of menuItems) {
       const entry = getEntry(item.id);
       if (item.category === 'Makanan') {
         const dine = entry.counts['Makan di Sini'] || 0;
@@ -1096,7 +1349,16 @@
     const container = document.getElementById('daftarMenuDapurBunda');
     if (!container) return;
 
-    container.innerHTML = MENU_ITEMS.map(item => {
+    if (!menuItems || menuItems.length === 0) {
+      container.innerHTML = `
+        <div class="dish-card" style="text-align:center; color:var(--muted); padding:22px 12px;">
+          Daftar menu masih kosong. Tekan <strong>+ Tambah Menu</strong> di atas untuk menambah menu.
+        </div>
+      `;
+      return;
+    }
+
+    container.innerHTML = menuItems.map(item => {
       const entry = getEntry(item.id);
       const isFood = item.category === 'Makanan';
       const activeMode = isFood ? entry.mode : 'Makan di Sini';
@@ -1126,7 +1388,10 @@
               <span class="dish-cat ${isFood ? '' : 'minuman'}">${item.category}</span>
               <div class="dish-name">${item.name}</div>
             </div>
-            <div class="dish-price">${rupiah(item.price)}</div>
+            <div class="dish-head-right">
+              <div class="dish-price">${rupiah(item.price)}</div>
+              <button type="button" class="btn-hapus-menu" onclick="hapusMenuItem('${item.id}')">Hapus</button>
+            </div>
           </div>
           ${serveButtonsHtml}
           <div class="dish-footer-row">
@@ -1328,23 +1593,6 @@
     showToast(`Pesanan #${orderId} ditandai Selesai`);
   }
 
-  async function deleteOrderFromFirebase(orderId) {
-    saveOrdersToCache();
-    try {
-      const res = await fetch(`${FIREBASE_DB_URL}/dapur_bunda_orders/${encodeURIComponent(orderId)}.json`, {
-        method: 'DELETE'
-      });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      setSyncStatus(true, 'Firebase Aktif');
-      await pullOrdersFromFirebase(true);
-      return true;
-    } catch (_) {
-      setSyncStatus(false, 'Lokal / Cek Sinyal');
-      showToast('Dihapus lokal, cek koneksi untuk sinkron Firebase');
-      return false;
-    }
-  }
-
   async function hapusPesananKasir(orderId) {
     const found = orders.find(o => o.id === orderId);
     if (!found) return;
@@ -1384,7 +1632,7 @@
       '------------------------',
       `*TOTAL: ${rupiah(o.total)}*`,
       'Terima kasih sudah mampir di Dapur Bunda!'
-    ].join('\\n');
+    ].join('\n');
   }
 
   function cetakStrukSekarang() {
@@ -1460,24 +1708,32 @@
   }
 
   function initApp() {
-    try { renderMenuList(); } catch (_) {}
-    try { renderRingkasan(); } catch (_) {}
-    try { loadOrdersFromCache(); } catch (_) {}
-    try { renderKasir(); } catch (_) {}
-    try { pullOrdersFromFirebase(true); } catch (_) {}
+    loadMenuFromCache();
+    renderMenuList();
+    renderRingkasan();
+    pullMenuFromFirebase();
+
+    loadOrdersFromCache();
+    renderKasir();
+    pullOrdersFromFirebase(true);
 
     setInterval(() => {
-      try { pullOrdersFromFirebase(true); } catch (_) {}
+      pullOrdersFromFirebase(true);
     }, 3500);
 
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) {
-        try { pullOrdersFromFirebase(true); } catch (_) {}
+        pullMenuFromFirebase();
+        pullOrdersFromFirebase(true);
       }
     });
   }
 
-  initApp();
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initApp);
+  } else {
+    initApp();
+  }
 
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
