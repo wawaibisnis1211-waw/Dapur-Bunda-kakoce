@@ -4,9 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#E63E00" />
-  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
-  <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png" />
-  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
   <link rel="manifest" href="manifest.json" />
   <title>Dapur Bunda - Pesanan Meja Segar & Kasir</title>
   <style>
@@ -698,7 +698,7 @@
 
 <header>
   <div class="brand-left">
-    <div class="brand-logo"><img src="icons/icon-192.png" alt="Logo Dapur Bunda" /></div>
+    <div class="brand-logo"><img src="icon-192.png" alt="Logo Dapur Bunda" /></div>
     <div>
       <h1>Dapur Bunda</h1>
       <small>Pesanan Meja Segar & Kasir...</small>
@@ -832,9 +832,9 @@
     { id: 'm-6', name: 'Es Jeruk Peras', price: 8000, category: 'Minuman' }
   ];
 
-  const ORDERS_KEY = 'dapur_bunda_orders_v4';
+  const ORDERS_KEY = 'dapur_bunda_orders_v6';
   const bc = ('BroadcastChannel' in window)
-    ? new BroadcastChannel('dapur_bunda_bc_v4')
+    ? new BroadcastChannel('dapur_bunda_bc_v6')
     : null;
 
   let orders = [];
