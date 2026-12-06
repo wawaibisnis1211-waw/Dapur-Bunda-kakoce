@@ -719,7 +719,7 @@
 
 <header>
   <div class="brand-left">
-    <div class="brand-logo"><img src="icon-192.png" alt="Logo Dapur Bunda" /></div>
+    <div class="brand-logo"><img src="icon-192.png" alt="Logo Dapur Bunda" onerror="this.style.display='none';this.parentElement.textContent='DB';" /></div>
     <div>
       <h1>Dapur Bunda</h1>
       <small>Pesanan Meja Segar & Kasir...</small>
@@ -772,7 +772,20 @@
         <span class="chip-fresh">Segar Tiap Hari</span>
       </div>
 
-      <div class="menu-items-stack" id="daftarMenuDapurBunda"></div>
+      <div class="menu-items-stack" id="daftarMenuDapurBunda">
+        <div class="dish-card" data-fallback-menu="1">
+          <div class="dish-head">
+            <div>
+              <span class="dish-cat">Makanan</span>
+              <div class="dish-name">Nasi Ayam Bakar Bunda</div>
+            </div>
+            <div class="dish-price">Rp 25.000</div>
+          </div>
+          <div class="dish-footer-row">
+            <div class="split-info">Memuat kontrol menu...</div>
+          </div>
+        </div>
+      </div>
     </div>
 
     <div class="panel-card">
@@ -856,7 +869,7 @@
 
   const FIREBASE_DB_URL = 'https://dapur-bunda-kakoce-default-rtdb.asia-southeast1.firebasedatabase.app';
   const FIREBASE_ORDERS_ENDPOINT = `${FIREBASE_DB_URL}/dapur_bunda_orders.json`;
-  const ORDERS_LOCAL_KEY = 'dapur_bunda_orders_v9_cache';
+  const ORDERS_LOCAL_KEY = 'dapur_bunda_orders_v10_cache';
 
   let orders = [];
   let cartState = {};
@@ -877,6 +890,7 @@
 
   function showToast(msg) {
     const el = document.getElementById('toastBanner');
+    if (!el) return;
     el.textContent = msg;
     el.classList.add('show');
     clearTimeout(window._tTimer);
@@ -1316,8 +1330,7 @@
       '------------------------',
       `*TOTAL: ${rupiah(o.total)}*`,
       'Terima kasih sudah mampir di Dapur Bunda!'
-    ].join('
-');
+    ].join('\n');
   }
 
   function cetakStrukSekarang() {
@@ -1393,19 +1406,19 @@
   }
 
   function initApp() {
-    loadOrdersFromCache();
-    renderMenuList();
-    renderRingkasan();
-    renderKasir();
-    pullOrdersFromFirebase(true);
+    try { renderMenuList(); } catch (_) {}
+    try { renderRingkasan(); } catch (_) {}
+    try { loadOrdersFromCache(); } catch (_) {}
+    try { renderKasir(); } catch (_) {}
+    try { pullOrdersFromFirebase(true); } catch (_) {}
 
     setInterval(() => {
-      pullOrdersFromFirebase(true);
+      try { pullOrdersFromFirebase(true); } catch (_) {}
     }, 3500);
 
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) {
-        pullOrdersFromFirebase(true);
+        try { pullOrdersFromFirebase(true); } catch (_) {}
       }
     });
   }
