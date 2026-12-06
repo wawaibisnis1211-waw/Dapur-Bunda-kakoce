@@ -439,6 +439,42 @@
       cursor: not-allowed;
     }
 
+    .kasir-revenue-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .revenue-card {
+      background: #FFFFFF;
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 13px 14px;
+      box-shadow: 0 4px 12px rgba(34, 28, 24, 0.04);
+    }
+
+    .revenue-label {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .revenue-value {
+      font-size: 1.02rem;
+      font-weight: 900;
+      color: var(--primary-dark);
+    }
+
+    .revenue-sub {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
     .kasir-order-card {
       background: #FFFFFF;
       border: 1.5px solid var(--border);
@@ -721,6 +757,18 @@
 
   <!-- MODE KASIR -->
   <section id="panelKasir" class="view-panel">
+    <div class="kasir-revenue-grid">
+      <div class="revenue-card">
+        <div class="revenue-label">Pendapatan Hari Ini</div>
+        <div class="revenue-value" id="pendapatanHariIni">Rp 0</div>
+        <div class="revenue-sub" id="infoHariIni">0 pesanan</div>
+      </div>
+      <div class="revenue-card">
+        <div class="revenue-label">Pendapatan Per Bulan</div>
+        <div class="revenue-value" id="pendapatanPerBulan">Rp 0</div>
+        <div class="revenue-sub" id="infoBulanIni">Bulan ini</div>
+      </div>
+    </div>
     <div id="daftarPesananKasir"></div>
   </section>
 </main>
@@ -991,9 +1039,11 @@
     const namaPelanggan = document.getElementById('inputNamaPelanggan').value.trim() || 'Pelanggan';
     const nomorMeja = document.getElementById('inputNomorMeja').value.trim() || 'Tanpa Meja';
 
+    const now = new Date();
     const orderObj = {
       id: 'DB-' + Date.now().toString().slice(-4),
-      time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
+      createdAt: now.toISOString(),
+      time: now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
       customer: namaPelanggan,
       table: nomorMeja,
       items: lines,
@@ -1013,7 +1063,56 @@
     showToast(`Pesanan ${namaPelanggan} (Meja ${nomorMeja}) masuk ke Kasir`);
   }
 
+  function isSameLocalDay(d1, d2) {
+    return d1.getFullYear() === d2.getFullYear()
+      && d1.getMonth() === d2.getMonth()
+      && d1.getDate() === d2.getDate();
+  }
+
+  function isSameLocalMonth(d1, d2) {
+    return d1.getFullYear() === d2.getFullYear()
+      && d1.getMonth() === d2.getMonth();
+  }
+
+  function renderPendapatanKasir() {
+    const todayEl = document.getElementById('pendapatanHariIni');
+    const monthEl = document.getElementById('pendapatanPerBulan');
+    const infoDayEl = document.getElementById('infoHariIni');
+    const infoMonthEl = document.getElementById('infoBulanIni');
+    if (!todayEl || !monthEl) return;
+
+    const now = new Date();
+    let totalHariIni = 0;
+    let countHariIni = 0;
+    let totalBulanIni = 0;
+    let countBulanIni = 0;
+
+    for (const o of orders) {
+      const amount = Number(o.total || 0);
+      const dt = o.createdAt ? new Date(o.createdAt) : now;
+      const validDate = isNaN(dt.getTime()) ? now : dt;
+
+      if (isSameLocalDay(validDate, now)) {
+        totalHariIni += amount;
+        countHariIni += 1;
+      }
+      if (isSameLocalMonth(validDate, now)) {
+        totalBulanIni += amount;
+        countBulanIni += 1;
+      }
+    }
+
+    todayEl.textContent = rupiah(totalHariIni);
+    monthEl.textContent = rupiah(totalBulanIni);
+    if (infoDayEl) infoDayEl.textContent = `${countHariIni} pesanan hari ini`;
+    if (infoMonthEl) {
+      const namaBulan = now.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+      infoMonthEl.textContent = `${namaBulan} (${countBulanIni})`;
+    }
+  }
+
   function renderKasir() {
+    renderPendapatanKasir();
     const pending = orders.filter(o => !o.done).length;
     document.getElementById('kasirPendingBadge').textContent = pending;
 
