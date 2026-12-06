@@ -108,11 +108,21 @@
       gap: 6px;
     }
 
+    .sync-pill.offline {
+      background: #FFF7ED;
+      color: #C2410C;
+      border-color: #FED7AA;
+    }
+
     .sync-dot {
       width: 8px;
       height: 8px;
       border-radius: 50%;
       background: #10B981;
+    }
+
+    .sync-pill.offline .sync-dot {
+      background: #F97316;
     }
 
     .container {
@@ -704,9 +714,9 @@
       <small>Pesanan Meja Segar & Kasir...</small>
     </div>
   </div>
-  <div class="sync-pill">
+  <div class="sync-pill" id="syncPill">
     <span class="sync-dot"></span>
-    <span>Sinkron Aktif</span>
+    <span id="syncText">Firebase Aktif</span>
   </div>
 </header>
 
@@ -832,16 +842,25 @@
     { id: 'm-6', name: 'Es Jeruk Peras', price: 8000, category: 'Minuman' }
   ];
 
-  const ORDERS_KEY = 'dapur_bunda_orders_v6';
-  const bc = ('BroadcastChannel' in window)
-    ? new BroadcastChannel('dapur_bunda_bc_v6')
-    : null;
+  // Konfigurasi Firebase Realtime Database Dapur Bunda
+  const FIREBASE_DB_URL = 'https://dapur-bunda-kakoce-default-rtdb.asia-southeast1.firebasedatabase.app';
+  const FIREBASE_ORDERS_ENDPOINT = `${FIREBASE_DB_URL}/dapur_bunda_orders.json`;
+  const ORDERS_LOCAL_KEY = 'dapur_bunda_orders_v7_cache';
 
   let orders = [];
   let cartState = {};
+  let isSyncing = false;
 
   function rupiah(n) {
     return 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+  }
+
+  function setSyncStatus(connected, labelText) {
+    const pill = document.getElementById('syncPill');
+    const txt = document.getElementById('syncText');
+    if (!pill || !txt) return;
+    pill.classList.toggle('offline', !connected);
+    txt.textContent = labelText || (connected ? 'Firebase Aktif' : 'Cache Lokal');
   }
 
   function showToast(msg) {
@@ -849,36 +868,104 @@
     el.textContent = msg;
     el.classList.add('show');
     clearTimeout(window._tTimer);
-    window._tTimer = setTimeout(() => el.classList.remove('show'), 2200);
+    window._tTimer = setTimeout(() => el.classList.remove('show'), 2400);
   }
 
-  function loadOrders() {
+  function loadOrdersFromCache() {
     try {
-      const parsed = JSON.parse(localStorage.getItem(ORDERS_KEY));
-      orders = Array.isArray(parsed) ? parsed : [];
+      const parsed = JSON.parse(localStorage.getItem(ORDERS_LOCAL_KEY));
+      if (Array.isArray(parsed)) {
+        orders = parsed;
+      }
+    } catch (_) {}
+  }
+
+  function saveOrdersToCache() {
+    try {
+      localStorage.setItem(ORDERS_LOCAL_KEY, JSON.stringify(orders));
+    } catch (_) {}
+  }
+
+  function normalizeFirebaseOrders(data) {
+    if (!data || typeof data !== 'object') return [];
+    const arr = Array.isArray(data) ? data.filter(Boolean) : Object.values(data).filter(Boolean);
+    return arr.sort((a, b) => {
+      const ta = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+      const tb = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+      return tb - ta;
+    });
+  }
+
+  async function pullOrdersFromFirebase(silent = true) {
+    if (isSyncing) return;
+    isSyncing = true;
+    try {
+      const res = await fetch(`${FIREBASE_ORDERS_ENDPOINT}?t=${Date.now()}`, {
+        method: 'GET',
+        cache: 'no-store'
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      orders = normalizeFirebaseOrders(data);
+      saveOrdersToCache();
+      setSyncStatus(true, 'Firebase Aktif');
+      updateKasirBadgeOnly();
+      const kasirActive = document.getElementById('panelKasir').classList.contains('active');
+      if (kasirActive) {
+        renderKasir();
+      }
     } catch (_) {
-      orders = [];
+      setSyncStatus(false, 'Lokal / Cek Sinyal');
+      if (!silent) {
+        showToast('Gagal ambil data Firebase, pakai cache lokal');
+      }
+    } finally {
+      isSyncing = false;
     }
   }
 
-  function saveOrders() {
-    localStorage.setItem(ORDERS_KEY, JSON.stringify(orders));
-    if (bc) {
-      bc.postMessage({ type: 'SYNC_ORDERS', ts: Date.now() });
+  async function pushOrderToFirebase(orderObj) {
+    saveOrdersToCache();
+    try {
+      const res = await fetch(`${FIREBASE_DB_URL}/dapur_bunda_orders/${encodeURIComponent(orderObj.id)}.json`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(orderObj)
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      setSyncStatus(true, 'Firebase Aktif');
+      await pullOrdersFromFirebase(true);
+      return true;
+    } catch (_) {
+      setSyncStatus(false, 'Lokal / Cek Sinyal');
+      showToast('Pesanan disimpan lokal, coba cek koneksi internet');
+      return false;
     }
   }
 
-  if (bc) {
-    bc.onmessage = () => {
-      loadOrders();
-      renderKasir();
-    };
+  async function updateOrderDoneInFirebase(orderId, doneVal) {
+    saveOrdersToCache();
+    try {
+      const res = await fetch(`${FIREBASE_DB_URL}/dapur_bunda_orders/${encodeURIComponent(orderId)}.json`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ done: Boolean(doneVal) })
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      setSyncStatus(true, 'Firebase Aktif');
+      await pullOrdersFromFirebase(true);
+    } catch (_) {
+      setSyncStatus(false, 'Lokal / Cek Sinyal');
+      showToast('Gagal update status ke Firebase');
+    }
   }
 
-  window.addEventListener('storage', () => {
-    loadOrders();
-    renderKasir();
-  });
+  function updateKasirBadgeOnly() {
+    const badge = document.getElementById('kasirPendingBadge');
+    if (!badge) return;
+    const pending = orders.filter(o => !o.done).length;
+    badge.textContent = pending;
+  }
 
   function setMode(mode) {
     const isPelayan = mode === 'pelayan';
@@ -889,6 +976,7 @@
     document.getElementById('footerBarPelayan').style.display = isPelayan ? 'flex' : 'none';
     if (!isPelayan) {
       renderKasir();
+      pullOrdersFromFirebase(true);
     }
   }
 
@@ -1045,17 +1133,21 @@
     }
   }
 
-  function kirimPesanan() {
+  async function kirimPesanan() {
     const lines = getSelectedLines();
     if (lines.length === 0) return;
+
+    const btnKirim = document.getElementById('btnKirimPesanan');
+    btnKirim.disabled = true;
 
     const total = lines.reduce((acc, item) => acc + item.price * item.qty, 0);
     const namaPelanggan = document.getElementById('inputNamaPelanggan').value.trim() || 'Pelanggan';
     const nomorMeja = document.getElementById('inputNomorMeja').value.trim() || 'Tanpa Meja';
 
     const now = new Date();
+    const uniqueSuffix = Math.floor(1000 + Math.random() * 9000);
     const orderObj = {
-      id: 'DB-' + Date.now().toString().slice(-4),
+      id: `DB-${now.getFullYear().toString().slice(-2)}${(now.getMonth()+1).toString().padStart(2,'0')}${now.getDate().toString().padStart(2,'0')}-${uniqueSuffix}`,
       createdAt: now.toISOString(),
       time: now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
       customer: namaPelanggan,
@@ -1070,11 +1162,15 @@
     document.getElementById('inputNamaPelanggan').value = '';
     document.getElementById('inputNomorMeja').value = '';
 
-    saveOrders();
     renderMenuList();
     renderRingkasan();
     renderKasir();
-    showToast(`Pesanan ${namaPelanggan} (Meja ${nomorMeja}) masuk ke Kasir`);
+    showToast(`Mengirim pesanan ${namaPelanggan} (Meja ${nomorMeja})...`);
+
+    const ok = await pushOrderToFirebase(orderObj);
+    if (ok) {
+      showToast(`Terkirim ke Kasir: ${namaPelanggan} (Meja ${nomorMeja})`);
+    }
   }
 
   function isSameLocalDay(d1, d2) {
@@ -1127,10 +1223,11 @@
 
   function renderKasir() {
     renderPendapatanKasir();
-    const pending = orders.filter(o => !o.done).length;
-    document.getElementById('kasirPendingBadge').textContent = pending;
+    updateKasirBadgeOnly();
 
     const container = document.getElementById('daftarPesananKasir');
+    if (!container) return;
+
     if (orders.length === 0) {
       container.innerHTML = `
         <div class="panel-card" style="text-align:center; color:var(--muted); padding:30px 14px;">
@@ -1152,7 +1249,7 @@
         </div>
 
         <ul class="kasir-items">
-          ${o.items.map(it => {
+          ${(o.items || []).map(it => {
             const badge = it.serve
               ? `<span class="serve-badge ${it.serve === 'Bawa Pulang' ? 'bawa' : ''}">${it.serve}</span>`
               : '';
@@ -1180,13 +1277,13 @@
     `).join('');
   }
 
-  function selesaikanOrder(orderId) {
+  async function selesaikanOrder(orderId) {
     const found = orders.find(o => o.id === orderId);
-    if (found) {
-      found.done = true;
-      saveOrders();
-      renderKasir();
-    }
+    if (!found) return;
+    found.done = true;
+    renderKasir();
+    await updateOrderDoneInFirebase(orderId, true);
+    showToast(`Pesanan #${orderId} ditandai Selesai`);
   }
 
   function bukaStruk(orderId) {
@@ -1200,7 +1297,7 @@
       <div class="s-row"><span>Meja:</span><span>${o.table}</span></div>
     `;
 
-    document.getElementById('strukItems').innerHTML = o.items.map(it => {
+    document.getElementById('strukItems').innerHTML = (o.items || []).map(it => {
       const sText = it.serve ? ` (${it.serve})` : '';
       return `
         <div class="s-row">
@@ -1219,10 +1316,22 @@
   }
 
   function initApp() {
-    loadOrders();
+    loadOrdersFromCache();
     renderMenuList();
     renderRingkasan();
     renderKasir();
+    pullOrdersFromFirebase(true);
+
+    // Sinkronisasi berkala antar HP pelayan & kasir
+    setInterval(() => {
+      pullOrdersFromFirebase(true);
+    }, 3500);
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) {
+        pullOrdersFromFirebase(true);
+      }
+    });
   }
 
   initApp();
