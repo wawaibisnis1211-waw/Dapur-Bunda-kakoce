@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dapur-bunda-cache-v8';
+const CACHE_NAME = 'dapur-bunda-cache-v9';
 const ASSETS = [
   './',
   './index.html',
@@ -30,7 +30,16 @@ self.addEventListener('fetch', event => {
     event.respondWith(fetch(event.request));
     return;
   }
+  // Network-first agar update index.html langsung tampil tanpa tertahan cache lama
   event.respondWith(
-    fetch(event.request).catch(() => caches.match(event.request))
+    fetch(event.request)
+      .then(response => {
+        if (response && response.ok && event.request.url.startsWith(self.location.origin)) {
+          const clone = response.clone();
+          caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone)).catch(() => {});
+        }
+        return response;
+      })
+      .catch(() => caches.match(event.request))
   );
 });

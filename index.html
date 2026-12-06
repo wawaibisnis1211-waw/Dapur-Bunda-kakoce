@@ -856,7 +856,7 @@
 
   const FIREBASE_DB_URL = 'https://dapur-bunda-kakoce-default-rtdb.asia-southeast1.firebasedatabase.app';
   const FIREBASE_ORDERS_ENDPOINT = `${FIREBASE_DB_URL}/dapur_bunda_orders.json`;
-  const ORDERS_LOCAL_KEY = 'dapur_bunda_orders_v8_cache';
+  const ORDERS_LOCAL_KEY = 'dapur_bunda_orders_v9_cache';
 
   let orders = [];
   let cartState = {};
@@ -1414,7 +1414,9 @@
 
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
+      navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+        .then(reg => reg.update().catch(() => {}))
+        .catch(() => {});
     });
   }
 </script>
