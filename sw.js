@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dapur-bunda-cache-v7';
+const CACHE_NAME = 'dapur-bunda-cache-v8';
 const ASSETS = [
   './',
   './index.html',
@@ -26,7 +26,6 @@ self.addEventListener('activate', event => {
 
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
-  // Jangan cache permintaan ke Firebase agar data pesanan selalu segar
   if (event.request.url.includes('firebasedatabase.app')) {
     event.respondWith(fetch(event.request));
     return;

@@ -679,11 +679,22 @@
       margin: 4px 0;
     }
 
-    .modal-actions {
+    .modal-actions-3 {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 8px;
       margin-top: 12px;
+    }
+
+    .btn-wa-struk {
+      background: #16A34A;
+      color: #FFFFFF;
+    }
+
+    .btn-tutup-struk {
+      grid-column: span 2;
+      background: #F3E8DF;
+      color: var(--text);
     }
 
     @media print {
@@ -825,9 +836,10 @@
       <div class="s-line"></div>
       <div class="s-center" style="font-size:0.74rem;">Terima kasih sudah mampir di Dapur Bunda!</div>
     </div>
-    <div class="modal-actions">
-      <button type="button" class="btn-k btn-cetak" onclick="window.print()">Cetak Struk</button>
-      <button type="button" class="btn-k" style="background:#F3E8DF; color:var(--text);" onclick="tutupStruk()">Tutup</button>
+    <div class="modal-actions-3">
+      <button type="button" class="btn-k btn-cetak" onclick="cetakStrukSekarang()">Cetak / Print</button>
+      <button type="button" class="btn-k btn-wa-struk" onclick="bagikanAtauSalinStruk()">Kirim / Salin Struk</button>
+      <button type="button" class="btn-k btn-tutup-struk" onclick="tutupStruk()">Tutup</button>
     </div>
   </div>
 </div>
@@ -842,14 +854,14 @@
     { id: 'm-6', name: 'Es Jeruk Peras', price: 8000, category: 'Minuman' }
   ];
 
-  // Konfigurasi Firebase Realtime Database Dapur Bunda
   const FIREBASE_DB_URL = 'https://dapur-bunda-kakoce-default-rtdb.asia-southeast1.firebasedatabase.app';
   const FIREBASE_ORDERS_ENDPOINT = `${FIREBASE_DB_URL}/dapur_bunda_orders.json`;
-  const ORDERS_LOCAL_KEY = 'dapur_bunda_orders_v7_cache';
+  const ORDERS_LOCAL_KEY = 'dapur_bunda_orders_v8_cache';
 
   let orders = [];
   let cartState = {};
   let isSyncing = false;
+  let activeStrukOrder = null;
 
   function rupiah(n) {
     return 'Rp ' + Number(n || 0).toLocaleString('id-ID');
@@ -1286,9 +1298,74 @@
     showToast(`Pesanan #${orderId} ditandai Selesai`);
   }
 
+  function formatStrukTeks(o) {
+    const lines = (o.items || []).map(it => {
+      const sText = it.serve ? ` [${it.serve}]` : '';
+      return `${it.qty}x ${it.name}${sText} = ${rupiah(it.price * it.qty)}`;
+    });
+    return [
+      '*DAPUR BUNDA*',
+      'Struk Pesanan Kasir',
+      '------------------------',
+      `No. Order : ${o.id}`,
+      `Waktu     : ${o.time}`,
+      `Pelanggan : ${o.customer}`,
+      `Meja      : ${o.table}`,
+      '------------------------',
+      ...lines,
+      '------------------------',
+      `*TOTAL: ${rupiah(o.total)}*`,
+      'Terima kasih sudah mampir di Dapur Bunda!'
+    ].join('
+');
+  }
+
+  function cetakStrukSekarang() {
+    try {
+      window.print();
+    } catch (_) {
+      bagikanAtauSalinStruk();
+    }
+  }
+
+  async function bagikanAtauSalinStruk() {
+    if (!activeStrukOrder) return;
+    const teksStruk = formatStrukTeks(activeStrukOrder);
+
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: `Struk Dapur Bunda - ${activeStrukOrder.id}`,
+          text: teksStruk
+        });
+        showToast('Struk siap dibagikan');
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(teksStruk);
+        showToast('Teks struk disalin ke clipboard');
+        return;
+      }
+    } catch (_) {}
+
+    const ta = document.createElement('textarea');
+    ta.value = teksStruk;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    showToast('Teks struk disalin');
+  }
+
   function bukaStruk(orderId) {
     const o = orders.find(x => x.id === orderId);
     if (!o) return;
+    activeStrukOrder = o;
 
     document.getElementById('strukInfo').innerHTML = `
       <div class="s-row"><span>No. Order:</span><span>${o.id}</span></div>
@@ -1322,7 +1399,6 @@
     renderKasir();
     pullOrdersFromFirebase(true);
 
-    // Sinkronisasi berkala antar HP pelayan & kasir
     setInterval(() => {
       pullOrdersFromFirebase(true);
     }, 3500);
