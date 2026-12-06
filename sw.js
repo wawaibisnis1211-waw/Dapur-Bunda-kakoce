@@ -1,8 +1,11 @@
-const CACHE_NAME = 'dapur-bunda-cache-v1';
+const CACHE_NAME = 'dapur-bunda-cache-v2';
 const ASSETS = [
   './',
   './index.html',
-  './manifest.json'
+  './manifest.json',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/icon-512-maskable.png'
 ];
 
 self.addEventListener('install', event => {
