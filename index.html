@@ -549,6 +549,26 @@
       cursor: not-allowed;
     }
 
+    .kasir-top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .btn-kasir-pin {
+      border: 1.5px solid var(--border);
+      background: #FFFFFF;
+      color: var(--text);
+      font-size: 0.76rem;
+      font-weight: 800;
+      padding: 7px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
     .kasir-revenue-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -714,7 +734,7 @@
       border-radius: 999px;
       font-size: 0.8rem;
       font-weight: 700;
-      z-index: 75;
+      z-index: 95;
       display: none;
     }
 
@@ -743,6 +763,21 @@
       width: 100%;
       max-width: 390px;
       padding: 18px;
+    }
+
+    .pin-error-text {
+      color: #B91C1C;
+      font-size: 0.78rem;
+      font-weight: 700;
+      margin-top: 6px;
+      min-height: 18px;
+    }
+
+    .pin-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 12px;
     }
 
     .struk-box {
@@ -911,6 +946,13 @@
 
   <!-- MODE KASIR -->
   <section id="panelKasir" class="view-panel">
+    <div class="kasir-top-bar">
+      <span class="section-label">REKAP & ANTRIAN KASIR</span>
+      <div style="display:flex; gap:6px;">
+        <button type="button" class="btn-kasir-pin" onclick="gantiPasswordKasir()">Ganti Password</button>
+        <button type="button" class="btn-kasir-pin" onclick="kunciKasirSekarang()">Kunci Kasir</button>
+      </div>
+    </div>
     <div class="kasir-revenue-grid">
       <div class="revenue-card">
         <div class="revenue-label">Pendapatan Hari Ini</div>
@@ -933,6 +975,25 @@
     <div style="font-size:1.08rem; font-weight:900; color:var(--primary-dark);" id="footerTotalText">Rp 0</div>
   </div>
   <button type="button" class="btn-pesan-utama" id="btnKirimPesanan" disabled onclick="kirimPesanan()">Pesan</button>
+</div>
+
+<!-- MODAL PASSWORD KASIR -->
+<div class="modal-bg" id="modalPasswordKasir">
+  <div class="modal-card">
+    <div style="font-size:1rem; font-weight:900; color:var(--text); margin-bottom:4px;">Kunci Menu Kasir</div>
+    <div style="font-size:0.8rem; color:var(--muted); margin-bottom:12px;">
+      Masukkan password/PIN kasir untuk membuka halaman kasir.
+    </div>
+    <form onsubmit="submitPasswordKasir(event)">
+      <label for="inputPasswordKasir" style="display:block; font-size:0.82rem; font-weight:800; margin-bottom:6px;">Password Kasir</label>
+      <input type="password" id="inputPasswordKasir" class="input-control" placeholder="Masukkan password..." autocomplete="off" required />
+      <div class="pin-error-text" id="pinErrorText"></div>
+      <div class="pin-actions">
+        <button type="button" class="btn-k btn-tutup-struk" onclick="batalMasukKasir()">Batal</button>
+        <button type="submit" class="btn-k btn-cetak">Masuk Kasir</button>
+      </div>
+    </form>
+  </div>
 </div>
 
 <!-- MODAL STRUK KASIR -->
@@ -977,17 +1038,99 @@
   const FIREBASE_DB_URL = 'https://dapur-bunda-kakoce-default-rtdb.asia-southeast1.firebasedatabase.app';
   const FIREBASE_ORDERS_ENDPOINT = `${FIREBASE_DB_URL}/dapur_bunda_orders.json`;
   const FIREBASE_MENU_ENDPOINT = `${FIREBASE_DB_URL}/dapur_bunda_menu.json`;
-  const ORDERS_LOCAL_KEY = 'dapur_bunda_orders_v13_cache';
-  const MENU_LOCAL_KEY = 'dapur_bunda_menu_v13_cache';
+  const ORDERS_LOCAL_KEY = 'dapur_bunda_orders_v14_cache';
+  const MENU_LOCAL_KEY = 'dapur_bunda_menu_v14_cache';
+  const KASIR_PASS_KEY = 'dapur_bunda_kasir_pass_v14';
+  const DEFAULT_KASIR_PASS = '1234';
 
   let menuItems = DEFAULT_MENU_ITEMS.map(x => ({ ...x }));
   let orders = [];
   let cartState = {};
   let isSyncing = false;
   let activeStrukOrder = null;
+  let kasirUnlocked = false;
 
   function rupiah(n) {
     return 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+  }
+
+  function getKasirPassword() {
+    try {
+      const saved = localStorage.getItem(KASIR_PASS_KEY);
+      if (saved && saved.trim().length > 0) return saved;
+    } catch (_) {}
+    return DEFAULT_KASIR_PASS;
+  }
+
+  function setKasirPassword(newPass) {
+    try {
+      localStorage.setItem(KASIR_PASS_KEY, newPass);
+    } catch (_) {}
+  }
+
+  function bukaModalPasswordKasir() {
+    const modal = document.getElementById('modalPasswordKasir');
+    const inp = document.getElementById('inputPasswordKasir');
+    const errEl = document.getElementById('pinErrorText');
+    if (errEl) errEl.textContent = '';
+    if (inp) inp.value = '';
+    if (modal) modal.classList.add('open');
+    setTimeout(() => {
+      if (inp) inp.focus();
+    }, 60);
+  }
+
+  function batalMasukKasir() {
+    const modal = document.getElementById('modalPasswordKasir');
+    if (modal) modal.classList.remove('open');
+    kasirUnlocked = false;
+    setMode('pelayan', true);
+  }
+
+  function submitPasswordKasir(event) {
+    event.preventDefault();
+    const inp = document.getElementById('inputPasswordKasir');
+    const errEl = document.getElementById('pinErrorText');
+    const entered = (inp ? inp.value : '').trim();
+    const expected = getKasirPassword();
+
+    if (entered === expected) {
+      kasirUnlocked = true;
+      if (errEl) errEl.textContent = '';
+      document.getElementById('modalPasswordKasir').classList.remove('open');
+      setMode('kasir', true);
+      showToast('Akses Kasir dibuka');
+    } else {
+      if (errEl) errEl.textContent = 'Password salah. Coba lagi.';
+      if (inp) {
+        inp.value = '';
+        inp.focus();
+      }
+    }
+  }
+
+  function kunciKasirSekarang() {
+    kasirUnlocked = false;
+    setMode('pelayan', true);
+    showToast('Menu Kasir dikunci');
+  }
+
+  function gantiPasswordKasir() {
+    const lama = prompt('Masukkan password kasir saat ini:');
+    if (lama === null) return;
+    if (lama.trim() !== getKasirPassword()) {
+      showToast('Password lama salah');
+      return;
+    }
+    const baru = prompt('Masukkan password kasir baru (minimal 3 karakter):');
+    if (baru === null) return;
+    const cleanBaru = baru.trim();
+    if (cleanBaru.length < 3) {
+      showToast('Password baru minimal 3 karakter');
+      return;
+    }
+    setKasirPassword(cleanBaru);
+    showToast('Password kasir berhasil diperbarui');
   }
 
   function setSyncStatus(connected, labelText) {
@@ -1188,7 +1331,7 @@
       setSyncStatus(true, 'Firebase Aktif');
       updateKasirBadgeOnly();
       const kasirActive = document.getElementById('panelKasir').classList.contains('active');
-      if (kasirActive) {
+      if (kasirActive && kasirUnlocked) {
         renderKasir();
       }
     } catch (_) {
@@ -1261,14 +1404,21 @@
     badge.textContent = pending;
   }
 
-  function setMode(mode) {
+  function setMode(mode, bypassAuth = false) {
+    if (mode === 'kasir' && !bypassAuth && !kasirUnlocked) {
+      bukaModalPasswordKasir();
+      return;
+    }
+    if (mode === 'pelayan') {
+      kasirUnlocked = false;
+    }
     const isPelayan = mode === 'pelayan';
     document.getElementById('btnModePelayan').classList.toggle('active', isPelayan);
     document.getElementById('btnModeKasir').classList.toggle('active', !isPelayan);
     document.getElementById('panelPelayan').classList.toggle('active', isPelayan);
     document.getElementById('panelKasir').classList.toggle('active', !isPelayan);
     document.getElementById('footerBarPelayan').style.display = isPelayan ? 'flex' : 'none';
-    if (!isPelayan) {
+    if (!isPelayan && kasirUnlocked) {
       renderKasir();
       pullOrdersFromFirebase(true);
     }
@@ -1470,7 +1620,7 @@
 
     renderMenuList();
     renderRingkasan();
-    renderKasir();
+    if (kasirUnlocked) renderKasir();
     showToast(`Mengirim pesanan ${namaPelanggan} (Meja ${nomorMeja})...`);
 
     const ok = await pushOrderToFirebase(orderObj);
@@ -1528,6 +1678,7 @@
   }
 
   function renderKasir() {
+    if (!kasirUnlocked) return;
     renderPendapatanKasir();
     updateKasirBadgeOnly();
 
@@ -1714,7 +1865,7 @@
     pullMenuFromFirebase();
 
     loadOrdersFromCache();
-    renderKasir();
+    updateKasirBadgeOnly();
     pullOrdersFromFirebase(true);
 
     setInterval(() => {
